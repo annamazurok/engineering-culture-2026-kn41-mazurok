@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 
 from app import __version__
 from app.config import settings
-from app.models import Item, ItemCreate, ItemUpdate
+from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.storage import storage
 
 app = FastAPI(title=settings.app_name, version=__version__)
@@ -19,8 +19,17 @@ def health() -> dict[str, str]:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items() -> list[Item]:
-    return storage.list_all()
+def list_items(
+    status: ItemStatus | None = None, sort: str = "created_at"
+) -> list[Item]:
+    items = storage.list_all()
+    if status is not None:
+        items = [item for item in items if item.status == status]
+    newest_first = sort.startswith("-")
+    field = sort.lstrip("-")
+    if field != "created_at":
+        raise HTTPException(status_code=422, detail="Сортувати можна лише за created_at")
+    return sorted(items, key=lambda item: item.created_at, reverse=newest_first)
 
 
 @app.post("/items", response_model=Item, status_code=201)
@@ -37,6 +46,7 @@ def get_item(item_id: int) -> Item:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
     return item
 
+
 @app.patch("/items/{item_id}", response_model=Item)
 def update_item(item_id: int, payload: ItemUpdate) -> Item:
     item = storage.update(item_id, payload)
@@ -44,6 +54,7 @@ def update_item(item_id: int, payload: ItemUpdate) -> Item:
         raise HTTPException(status_code=404, detail="Запис не знайдено")
     print(f"Оновлено запис {item_id}")
     return item
+
 
 @app.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: int) -> None:
