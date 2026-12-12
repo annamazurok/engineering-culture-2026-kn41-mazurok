@@ -19,6 +19,7 @@
 - `fix/` для виправлення помилок
 - `docs/` для README, цього файлу та інших текстів
 - `chore/` для дрібного обслуговування і відкатів (revert)
+- `refactor/` для змін коду без зміни поведінки
 
 Приклади імен: `feat/status-filter`, `fix/empty-title`, `docs/passport`, `chore/revert-delete-readme`. Назву пишу латиницею, словами через дефіс.
 
