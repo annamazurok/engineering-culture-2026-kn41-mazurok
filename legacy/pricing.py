@@ -38,12 +38,12 @@ CUSTOMER_DISCOUNTS = {
 def order_subtotal(items):
     total = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_QUANTITY:
-                    line = line - line * BULK_DISCOUNT
-                total = total + line
+        if item["quantity"] <= 0 or item["price"] <= 0:
+            continue
+        line = item["price"] * item["quantity"]
+        if item["quantity"] >= BULK_QUANTITY:
+            line = line - line * BULK_DISCOUNT
+        total = total + line
     return total
 
 
@@ -70,18 +70,11 @@ def apply_promo(total, promo_code):
 
 def delivery_cost(total, region):
     if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > FREE_DELIVERY_TOTAL:
-            delivery = 0
-        else:
-            delivery = NATIONAL_DELIVERY
-    else:
-        if total > FREE_DELIVERY_TOTAL:
-            delivery = INTERNATIONAL_DELIVERY_LARGE
-        else:
-            delivery = INTERNATIONAL_DELIVERY
-    return delivery
+        return 0
+    is_free = total > FREE_DELIVERY_TOTAL
+    if region == "national":
+        return 0 if is_free else NATIONAL_DELIVERY
+    return INTERNATIONAL_DELIVERY_LARGE if is_free else INTERNATIONAL_DELIVERY
 
 
 def calculate_order_total(items, customer_type, promo_code, region):
