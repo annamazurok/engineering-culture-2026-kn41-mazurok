@@ -1,57 +1,85 @@
-"""Розрахунок вартості замовлення.
+"""Розрахунок підсумкової суми замовлення.
 
-Модуль дістався разом із проєктом від попередньої команди. Він працює: тести
-в `tests/legacy/` фіксують його поточну поведінку. Рефакторити цей модуль ви
-будете на ЛР3, і ті самі тести мають лишитись зеленими без жодної правки.
+Кроки розрахунку:
+1. Позиції: сума по рядках, знижка за кількість діє на кожну позицію окремо.
+2. Знижка клієнта: за типом клієнта і порогом суми.
+3. Промокод: WELCOME (частка) або SPRING (фіксована сума).
+4. Доставка: залежить від регіону і суми після знижок.
+
+Публічна функція одна: calculate_order_total. Поведінку модуля фіксують
+тести в `tests/legacy/`, їх змінювати не можна.
 """
+
+BULK_QUANTITY = 10
+BULK_DISCOUNT_RATE = 0.05
+
+MID_TOTAL = 500
+HIGH_TOTAL = 1000
+
+# Для кожного типу клієнта: (поріг, ставка), від більшого порогу до меншого.
+CUSTOMER_DISCOUNTS = {
+    "regular": ((HIGH_TOTAL, 0.1), (MID_TOTAL, 0.05)),
+    "vip": ((HIGH_TOTAL, 0.15), (MID_TOTAL, 0.1)),
+    "staff": ((HIGH_TOTAL, 0.2), (MID_TOTAL, 0.15)),
+}
+
+WELCOME_DISCOUNT_RATE = 0.05
+SPRING_MIN_TOTAL = 300
+SPRING_DISCOUNT_AMOUNT = 50
+
+LARGE_ORDER_TOTAL = 800
+NATIONAL_DELIVERY = 60
+INTERNATIONAL_DELIVERY_LARGE = 100
+INTERNATIONAL_DELIVERY = 150
+
+
+def _order_subtotal(items):
+    total = 0
+    for item in items:
+        if not (item["quantity"] > 0 and item["price"] > 0):
+            continue
+        line = item["price"] * item["quantity"]
+        if item["quantity"] >= BULK_QUANTITY:
+            line = line - line * BULK_DISCOUNT_RATE
+        total = total + line
+    return total
+
+
+def _apply_customer_discount(total, customer_type):
+    try:
+        tiers = CUSTOMER_DISCOUNTS.get(customer_type)
+    except TypeError:
+        return total
+    if tiers is None:
+        return total
+    for threshold, rate in tiers:
+        if total > threshold:
+            return total - total * rate
+    return total
+
+
+def _apply_promo(total, promo_code):
+    if promo_code == "WELCOME":
+        return total - total * WELCOME_DISCOUNT_RATE
+    if promo_code == "SPRING" and total > SPRING_MIN_TOTAL:
+        return total - SPRING_DISCOUNT_AMOUNT
+    return total
+
+
+def _delivery_cost(total, region):
+    if region == "local":
+        return 0
+    is_large_order = total > LARGE_ORDER_TOTAL
+    if region == "national":
+        return 0 if is_large_order else NATIONAL_DELIVERY
+    return INTERNATIONAL_DELIVERY_LARGE if is_large_order else INTERNATIONAL_DELIVERY
 
 
 def calculate_order_total(items, customer_type, promo_code, region):
-    total = 0
-    for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= 10:
-                    line = line - line * 0.05
-                total = total + line
-
-    if customer_type == "regular":
-        if total > 1000:
-            total = total - total * 0.1
-        elif total > 500:
-            total = total - total * 0.05
-    elif customer_type == "vip":
-        if total > 1000:
-            total = total - total * 0.15
-        elif total > 500:
-            total = total - total * 0.1
-    elif customer_type == "staff":
-        if total > 1000:
-            total = total - total * 0.2
-        elif total > 500:
-            total = total - total * 0.15
-
-    if promo_code == "WELCOME":
-        total = total - total * 0.05
-    if promo_code == "SPRING":
-        if total > 300:
-            total = total - 50
-
-    if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > 800:
-            delivery = 0
-        else:
-            delivery = 60
-    else:
-        if total > 800:
-            delivery = 100
-        else:
-            delivery = 150
-
-    total = total + delivery
+    total = _order_subtotal(items)
+    total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo(total, promo_code)
+    total = total + _delivery_cost(total, region)
     if total < 0:
         total = 0
     return round(total, 2)
