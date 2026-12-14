@@ -1,3 +1,4 @@
+[![CI](https://github.com/annamazurok/engineering-culture-2026-kn41-mazurok/actions/workflows/ci.yml/badge.svg)](https://github.com/annamazurok/engineering-culture-2026-kn41-mazurok/actions/workflows/ci.yml)
 # Бюро знахідок
 
 ## Призначення
