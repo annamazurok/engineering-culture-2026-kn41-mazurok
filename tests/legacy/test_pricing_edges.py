@@ -44,7 +44,7 @@ def test_negative_price_does_not_reduce_valid_items():
 
 
 def test_single_item_with_quantity_one():
-    assert order_total([item(100)]) == 101
+    assert order_total([item(100)]) == 100
 
 
 def test_lines_are_summed():
