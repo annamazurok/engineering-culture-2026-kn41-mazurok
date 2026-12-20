@@ -2,7 +2,7 @@
 
 ## Статус
 
-Accepted, 20.12.2026, https://github.com/annamazurok/engineering-culture-2026-kn41-mazurok/pull/<N>
+Accepted, 20.12.2026, https://github.com/annamazurok/engineering-culture-2026-kn41-mazurok/pull/36
 
 ## Контекст
 
