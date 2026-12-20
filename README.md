@@ -25,7 +25,7 @@ make run
 curl http://127.0.0.1:8000/health
 ```
 
-Відповідь: `{"status":"ok","version":"0.1.0"}`.
+Відповідь: `{"status":"ok","version":"0.1.1"}`.
 
 ## Конфігурація
 
